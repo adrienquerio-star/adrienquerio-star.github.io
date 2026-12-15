@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Captains' War</title>
+<meta name="claude:search" content="Jeu de roll and write pirate pour 2 à 6 capitaines sur un même téléphone. On lance six dés, on choisit ses résultats, on achète des attributs et des navires, puis on aborde ses adversaires. Style parchemin et mer sombre, dés animés, décompte final zone par zone. Inspiré du jeu de société Captains' War.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b2a3d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Captains' War">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--sea:#0b2a3d;--sea2:#14425c;--gold:#e0b341;--parch:#f1e2b8;--parch2:#e6d09a;--ink:#3b2a14;--red:#b3261e;--bord:#8a5a2b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--sea);color:#fff;font-family:Georgia,"Palatino Linotype",serif;overscroll-behavior:none}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1c5d80 0,var(--sea) 60%) fixed}
+button{font:inherit;touch-action:manipulation}
+#app{max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 10px calc(24px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 2px 4px}
+#brand{font-weight:700;letter-spacing:.08em;color:var(--gold);font-size:17px}
+#turn{font-size:13px;opacity:.9;text-align:right}
+#helpbtn{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:50%;width:28px;height:28px;margin-left:8px}
+#phases{display:flex;gap:6px;margin:4px 0 8px}
+#phases span{flex:1;text-align:center;font-size:12px;padding:6px 2px;border-radius:8px;background:#ffffff14;opacity:.6}
+#phases span.on{background:var(--gold);color:#2a1d07;opacity:1;font-weight:700}
+#phases span.done{opacity:.85;background:#ffffff2a}
+#banner{display:none;background:var(--red);padding:6px 10px;border-radius:8px;font-size:13px;margin-bottom:8px;text-align:center}
+#netbar{display:none;background:#00000050;padding:3px 10px;border-radius:8px;margin-bottom:6px;font-size:12px}
+#chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chip{flex:0 0 auto;min-width:96px;border:2px solid transparent;background:#ffffff14;border-radius:10px;padding:5px 8px;font-size:12px;color:#fff;text-align:left}
+.chip b{display:block;font-size:13px;white-space:nowrap}
+.chip.act{border-color:var(--gold)}.chip.view{background:#ffffff30}
+.chip .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#msg{background:#00000040;border-left:4px solid var(--gold);padding:9px 12px;border-radius:6px;margin:6px 0;font-size:15px;line-height:1.35}
+#tray{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:10px 6px;justify-items:center}
+.die{width:84px;height:84px;border-radius:16px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 5px 0 #0006,inset 0 0 0 3px #ffffff40,inset 0 -8px 14px #0004;transition:transform .15s,opacity .2s;user-select:none}
+.die.y{background:linear-gradient(145deg,#f7d354,#d29b1a);color:#2a1d07}
+.die.b{background:linear-gradient(145deg,#4da3e0,#1b5e96);color:#fff}
+.die.r{background:linear-gradient(145deg,#e5534b,#8e1a14);color:#fff}
+.die.k{background:linear-gradient(145deg,#4a4a52,#15151a);color:#fff}
+.die .fe{font-size:34px;line-height:1}.die .fl{font-size:10.5px;text-align:center;line-height:1.05;margin-top:3px;font-weight:700;padding:0 4px}
+.die .pips{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:56px;height:56px;gap:3px}
+.die .pips i{border-radius:50%}.die .pips i.on{background:#2a1d07;box-shadow:inset 0 2px 3px #000a}
+.die.q .fe{font-size:40px;opacity:.7}
+.die.sel{transform:translateY(-8px) scale(1.06);outline:4px solid #fff;box-shadow:0 12px 14px #0007}
+.die.aside{opacity:.28;filter:grayscale(1)}
+.die.pick{cursor:pointer}
+.die .ord{position:absolute;top:-8px;right:-8px;background:#fff;color:#000;border-radius:50%;width:24px;height:24px;font:700 14px/24px sans-serif;text-align:center}
+.die.rolling{animation:shake .18s infinite}
+.die.land{animation:land .45s}
+@keyframes shake{0%{transform:rotate(-14deg) translate(-3px,-5px)}25%{transform:rotate(12deg) translate(4px,3px)}50%{transform:rotate(-9deg) translate(-2px,5px)}75%{transform:rotate(15deg) translate(3px,-4px)}100%{transform:rotate(-14deg) translate(-3px,-5px)}}
+@keyframes land{0%{transform:scale(1.35) rotate(18deg)}60%{transform:scale(.93) rotate(-4deg)}100%{transform:none}}
+#actions{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.btn{background:linear-gradient(#f1c64e,#c8921a);color:#2a1d07;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;box-shadow:0 3px 0 #7a5410}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #7a5410}
+.btn.alt{background:#ffffff26;color:#fff;box-shadow:none}
+.btn:disabled{opacity:.4}
+#sheet{margin-top:10px}
+.sheet{background:var(--parch);background-image:radial-gradient(circle at 20% 10%,#fff5 0,transparent 40%),radial-gradient(circle at 90% 90%,#8a5a2b22 0,transparent 45%);color:var(--ink);border:3px solid var(--bord);border-radius:14px;padding:10px 10px 12px;box-shadow:0 8px 20px #0008}
+.sheet h3{margin:0 0 6px;font-size:18px;display:flex;align-items:center;justify-content:space-between}
+.sheet h3 .flag{width:14px;height:14px;border-radius:3px;display:inline-block;margin-right:6px}
+.sec{border-top:2px dotted var(--bord);margin-top:8px;padding-top:6px}
+.sec>h4{margin:0 0 5px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#7a5429}
+.row{display:flex;align-items:center;gap:6px;margin:3px 0;flex-wrap:wrap}
+.rl{width:66px;font-size:13px;white-space:nowrap}
+.bxs{display:flex;gap:3px;flex-wrap:wrap;flex:1}
+.bx{width:20px;height:20px;border:1.5px dashed #9a7b4f;border-radius:50%;position:relative;font-size:8.5px;display:grid;place-items:center;color:#8a6a3d}
+.bx.e,.bx.u{border:2.5px solid var(--red);color:var(--red);font-weight:700}
+.bx.u::after{content:"";position:absolute;inset:-3px;background:linear-gradient(45deg,transparent 44%,#1a1208 44%,#1a1208 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#1a1208 44%,#1a1208 56%,transparent 56%)}
+.bx.end{border-color:#000;border-style:solid}
+.pop{animation:pop .7s}
+@keyframes pop{0%{transform:scale(2.4);opacity:0}55%{transform:scale(.85)}100%{transform:scale(1);opacity:1}}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.item{border:2px solid var(--bord);border-radius:10px;padding:5px 7px;font-size:12px;position:relative;background:#fff3;min-height:58px}
+.item .nm{font-weight:700;font-size:13px;padding-right:44px}.item .cost{font-size:14px;margin-top:2px;letter-spacing:1px}
+.item .rp{position:absolute;right:6px;top:4px;background:var(--bord);color:#fff;border-radius:10px;padding:0 6px;font-size:11px}
+.item.own{background:#2e7d3233;border-color:#2e7d32}
+.item.own::after{content:"✔";position:absolute;right:6px;bottom:2px;color:#2e7d32;font-size:20px}
+.item.nxt{border-color:var(--red);box-shadow:0 0 0 2px #b3261e55}
+.item.lk{opacity:.55}
+.track{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.cell{width:38px;height:38px;border-radius:50%;border:2.5px solid #9a7b4f;display:grid;place-items:center;font-size:12px;line-height:1;text-align:center;background:#fff4;position:relative}
+.cell.f{border-color:var(--red);background:#b3261e22}
+.cell.f::after{content:"";position:absolute;inset:-2px;border-radius:50%;background:linear-gradient(45deg,transparent 45%,#1a1208 45%,#1a1208 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#1a1208 45%,#1a1208 55%,transparent 55%)}
+.lock{font-size:13px;border:2px solid #444;border-radius:8px;padding:2px 4px;background:#0002}
+.lock.op{border-color:#2e7d32;opacity:.7}
+.stats{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.stats span{background:#fff5;border:1px solid var(--bord);border-radius:8px;padding:2px 7px}
+#ov{display:none;position:fixed;inset:0;z-index:50;background:#000b;align-items:center;justify-content:center;padding:14px;overflow-y:auto}
+#ov.on{display:flex}
+.modal{background:var(--parch);color:var(--ink);border:4px solid var(--bord);border-radius:16px;padding:16px;width:100%;max-width:440px;max-height:92vh;overflow-y:auto;box-shadow:0 12px 40px #000}
+.modal h2{margin:0 0 6px;font-size:21px}.modal p{margin:0 0 10px;font-size:14px;line-height:1.4}
+.opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff6;border:2px solid var(--bord);border-radius:12px;padding:10px;margin:6px 0;color:var(--ink)}
+.opt:disabled{opacity:.4}.opt:not(:disabled):active{background:#fff}
+.opt .oe{font-size:26px;min-width:34px;text-align:center}.opt b{display:block;font-size:16px}.opt small{display:block;font-size:12px;opacity:.8}
+.curtain{text-align:center;background:var(--sea);color:#fff;border-color:var(--gold)}
+.curtain .big{font-size:52px}.curtain .who{display:inline-block;padding:6px 16px;border-radius:12px;font-size:26px;font-weight:700;margin:8px 0}
+.stp{display:flex;align-items:center;gap:8px;margin:5px 0}.stp .l{flex:1;font-size:15px}
+.stp button{width:38px;height:38px;border-radius:50%;border:2px solid var(--bord);background:#fff8;font-size:22px;color:var(--ink)}
+.stp button:disabled{opacity:.3}.stp .n{width:20px;text-align:center;font-weight:700;font-size:18px}
+.sum{font-size:18px;font-weight:700;text-align:center;margin:10px 0}
+.clash{display:flex;gap:8px;margin:10px 0}
+.side{flex:1;border:3px solid var(--bord);border-radius:12px;padding:8px;text-align:center;background:#fff5}
+.side h3{margin:0 0 6px;font-size:15px}.side .pl{min-height:64px;font-size:26px;line-height:1.3}
+.side .pl span{display:inline-block;animation:pop .5s}
+.side .tot{font-size:38px;font-weight:700;margin-top:4px}.side small{display:block;font-size:11px;min-height:14px}
+.side.win{background:#e0b34166;border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.verdict{font-size:20px;font-weight:700;text-align:center;min-height:56px}
+.zrow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:15px}
+.zrow .nm{width:98px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.zrow .bar{flex:1;height:22px;background:#0002;border-radius:11px;overflow:hidden}
+.zrow .bar i{display:block;height:100%;border-radius:11px;width:0;transition:width .9s}
+.zrow .pt{width:52px;text-align:right;font-weight:700}
+.pt.neg{color:var(--red)}
+.hint{font-size:12px;opacity:.75;margin:4px 0}
+.zhead{font-size:46px;text-align:center}
+.winner{font-size:30px;text-align:center;font-weight:700;color:#7a1a10;margin:6px 0;animation:pop .8s}
+#toast{position:fixed;top:calc(8px + env(safe-area-inset-top));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:80;pointer-events:none}
+#toast div{background:#000d;border:1px solid var(--gold);color:#fff;border-radius:18px;padding:5px 14px;font-size:14px;animation:tst 1.8s forwards}
+@keyframes tst{0%{opacity:0;transform:translateY(-10px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+.conf{position:fixed;top:-30px;font-size:26px;z-index:60;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(115vh) rotate(540deg)}}
+input.nm{width:100%;font:inherit;font-size:16px;padding:9px;border:2px solid var(--bord);border-radius:10px;background:#fffa;color:var(--ink)}
+.cnt{display:flex;gap:6px;margin:8px 0}.cnt button{flex:1;padding:12px 0;border-radius:10px;border:2px solid var(--bord);background:#fff6;font-size:18px;font-weight:700;color:var(--ink)}
+.cnt button.on{background:var(--gold)}
+.setrow{display:flex;gap:8px;align-items:center;margin:6px 0}.setrow i{width:18px;height:18px;border-radius:50%;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><div id="brand">☠ CAPTAINS' WAR</div><div style="display:flex;align-items:center"><div id="turn"></div><button id="helpbtn" aria-label="Aide">?</button></div></header>
+  <nav id="phases"><span>1 · Butin</span><span>2 · Commandement</span><span>3 · Abordage</span></nav>
+  <div id="banner"></div>
+  <div id="netbar"></div>
+  <div id="chips"></div>
+  <main id="stage"><div id="msg"></div><div id="tray"></div><div id="actions"></div><div id="sheet"></div></main>
+</div>
+<div id="ov"></div>
+<div id="toast"></div>
+<script src="peerjs.min.js"></script>
+<script>
+"use strict";
+/* ============ Constantes ============ */
+const FAST=/[?&]fast/.test(location.search);
+const GP_MAX=30,RMAX=8,PMAX=5,BAT_END=5;
+const COLORS=['#c0392b','#2e86c1','#27ae60','#d4ac0d','#8e44ad','#e67e22'];
+const RES={pearl:['Perle','⚪'],wood:['Bois','🪵'],gem:['Gemme','💎'],barrel:['Tonneau','🛢️']};
+const RK=Object.keys(RES);
+const PIR=['','✊','🗡️','⚔️','🔫','💣','💥'];
+const PIRN=['','Poing','Sabre','Sabres croisés','Pistolet','Bombe','Canon'];
+const PIRCOST=[0,2,3,4,5,6,7];
+const ATTRS=[
+ {n:'Perroquet',e:'🦜',cost:{pearl:1,wood:1,joker:1},rp:2},
+ {n:'Chapeau de capitaine',e:'🎩',cost:{pearl:1,gem:1,barrel:1},rp:3},
+ {n:'Crochet',e:'🪝',cost:{pearl:1,wood:1,gem:1,barrel:1},rp:6},
+ {n:'Bottes',e:'🥾',cost:{pearl:2,wood:1,gem:1,barrel:1},rp:8}];
+const BOATS=[
+ {n:'Radeau',e:'🛟',cost:{wood:1,barrel:1,gem:1},rp:1},
+ {n:'Barque',e:'🛶',cost:{pearl:1,wood:1,joker:1},rp:4},
+ {n:'Voilier',e:'⛵',cost:{pearl:1,wood:1,gem:2},rp:5},
+ {n:'Galion',e:'🚢',cost:{pearl:2,wood:1,barrel:1},rp:7}];
+const ACQ={attr:ATTRS,boat:BOATS};
+const TRACK={
+ attr:[{k:'gp',v:3},{k:'res',v:'wood'},{k:'pir',v:2},{k:'res',v:'gem',lock:0},{k:'gp',v:4},{k:'res',v:'barrel'},{k:'pir',v:3,lock:1},{k:'res',v:'pearl'},{k:'gp',v:5,lock:2},{k:'pir',v:5,lock:3}],
+ boat:[{k:'gp',v:3},{k:'atk'},{k:'res',v:'barrel'},{k:'def',lock:0},{k:'pir',v:2},{k:'gp',v:4},{k:'atk',lock:1},{k:'joker'},{k:'def',lock:2},{k:'pir',v:6,lock:3}]};
+const TRK_RANK={attr:[12,7,3],boat:[15,7,3]};
+const TRK_NAME={attr:'Piste des attributs ☠️',boat:'Piste des navires ⚓'};
+const DIE_COL=['y','b','b','b','r','k'];
+const DIE_FACES={
+ y:[1,2,3,4,5,6].map(v=>({t:'gold',v})),
+ b1:[{t:'res',r:'pearl',n:1},{t:'res',r:'wood',n:1},{t:'res',r:'gem',n:1},{t:'res',r:'barrel',n:1},{t:'joker'},{t:'res',r:'barrel',n:2}],
+ b2:[{t:'res',r:'pearl',n:1},{t:'res',r:'wood',n:1},{t:'res',r:'gem',n:1},{t:'res',r:'barrel',n:1},{t:'joker'},{t:'res',r:'wood',n:2}],
+ b3:[{t:'res',r:'pearl',n:1},{t:'res',r:'wood',n:1},{t:'res',r:'gem',n:1},{t:'res',r:'barrel',n:1},{t:'joker'},{t:'res',r:'gem',n:2}],
+ r:[{t:'track',k:'attr'},{t:'track',k:'attr'},{t:'track',k:'attr'},{t:'track',k:'boat'},{t:'track',k:'boat'},{t:'track',k:'boat'}],
+ k:[1,2,3,4,5,6].map(s=>({t:'pir',s}))};
+const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+
+/* ============ Utilitaires ============ */
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,(FAST||replaying())?Math.min(ms,4):ms));
+const rnd=n=>Math.floor(Math.random()*n);
+const el=h=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){if(replaying())return;const d=el(`<div>${t}</div>`);$('#toast').append(d);setTimeout(()=>d.remove(),1900)}
+function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+function nameTag(p){return `<span style="color:${p.col};font-weight:700">${esc(p.name)}</span>`}
+
+/* ============ État ============ */
+let G=null;
+const PREV={};
+function mkPlayer(i,name){
+ const pir={};for(let s=1;s<=6;s++)pir[s]={e:s<=3?1:0,u:0};
+ const res={};RK.forEach(r=>res[r]={e:0,u:0});
+ return{i,name,col:COLORS[i],gpE:3+(i>=3?i-2:0),gpS:0,res,pir,attrs:[false,false,false,false],boats:[false,false,false,false],
+  t:{attr:0,boat:0},atkB:0,defB:0,att:0,bat:0,bonus:{attr:0,boat:0},protBy:null}}
+const gpA=p=>p.gpE-p.gpS;
+const resA=(p,r)=>p.res[r].e-p.res[r].u;
+const pirA=(p,s)=>p.pir[s].e-p.pir[s].u;
+const pirTotal=p=>{let n=0;for(let s=1;s<=6;s++)n+=pirA(p,s);return n};
+const pirStr=p=>{let n=0;for(let s=1;s<=6;s++)n+=pirA(p,s)*s;return n};
+function addGP(p,n){const b=p.gpE;p.gpE=Math.min(GP_MAX,p.gpE+n);if(p.gpE-b<n)toast('Piste d\'or pleine !');return p.gpE-b}
+function addRes(p,r,n){const b=p.res[r].e;p.res[r].e=Math.min(RMAX,b+n);if(p.res[r].e-b<n)toast(RES[r][1]+' feuille pleine');}
+function addPir(p,s){if(p.pir[s].e>=PMAX){toast('Ligne de pirates pleine');return}p.pir[s].e++}
+
+/* ============ UI : base ============ */
+function say(h){$('#msg').innerHTML=h}
+function setPhase(k){[...$('#phases').children].forEach((s,i)=>{s.className=i===k?'on':i<k?'done':''})}
+function renderChips(){
+ $('#chips').innerHTML=G.players.map(p=>`<button class="chip ${p.i===G.active?'act':''} ${p.i===G.view?'view':''}" data-i="${p.i}"><b><span class="dot" style="background:${p.col}"></span>${esc(p.name)}</b>🪙${gpA(p)} · 🏴‍☠️${pirTotal(p)} · ⚔${p.bat}/${BAT_END}</button>`).join('');
+}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||!G)return;G.view=+b.dataset.i;renderChips();renderSheet()});
+function actions(list){
+ return new Promise(res=>{
+  const box=$('#actions');box.innerHTML='';
+  list.forEach(o=>{const b=el(`<button class="btn ${o.alt?'alt':''}">${o.label}</button>`);b.disabled=!!o.disabled;
+   b.onclick=()=>{box.innerHTML='';res(o.value)};box.append(b)});
+ });
+}
+function ovShow(node){const o=$('#ov');o.innerHTML='';o.append(node);o.classList.add('on');o.scrollTop=0}
+function ovHide(){const o=$('#ov');o.classList.remove('on');o.innerHTML=''}
+function choose(title,opts,{sub='',cancel=''}={}){
+ return new Promise(res=>{
+  const m=el(`<div class="modal"><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}<div class="ol"></div></div>`);
+  const ol=m.querySelector('.ol');
+  opts.forEach(o=>{const b=el(`<button class="opt"><span class="oe">${o.emoji||''}</span><span><b>${o.label}</b>${o.sub?`<small>${o.sub}</small>`:''}</span></button>`);
+   b.disabled=!!o.disabled;b.onclick=()=>{ovHide();res(o.value)};ol.append(b)});
+  if(cancel){const c=el(`<button class="btn alt" style="width:100%;margin-top:6px;color:#3b2a14;background:#0001">${cancel}</button>`);c.onclick=()=>{ovHide();res(null)};m.append(c)}
+  ovShow(m);
+ });
+}
+async function curtain(pi,msg){
+ if(G.net)return;
+ if(G.last===pi){G.view=pi;renderChips();renderSheet();return}
+ const p=G.players[pi];G.last=pi;
+ await new Promise(res=>{
+  const m=el(`<div class="modal curtain"><div class="big">📱</div><div>Passez le téléphone à</div><div class="who" style="background:${p.col}">${esc(p.name)}</div><p style="color:#fff">${msg||''}</p><button class="btn" style="width:100%">Je suis prêt</button></div>`);
+  m.querySelector('button').onclick=()=>{ovHide();res()};ovShow(m);
+ });
+ G.view=pi;renderChips();renderSheet();
+}
+function chooseRes(p,title,opts=RK){
+ return choose(title,opts.map(r=>({emoji:RES[r][1],label:RES[r][0],sub:`Disponible : ${resA(p,r)}`,value:r})));
+}
+
+/* ============ Feuille de joueur ============ */
+function rewardTxt(c){return c.k==='gp'?`🪙+${c.v}`:c.k==='res'?RES[c.v][1]:c.k==='joker'?'🃏':c.k==='pir'?`${PIR[c.v]}<small>S${c.v}</small>`:c.k==='atk'?'⚔️+1':'🛡️+1'}
+function costTxt(c){let s='';for(const k in c){if(k==='joker')s+='🃏'.repeat(c[k]);else s+=RES[k][1].repeat(c[k])}return s}
+function renderSheet(){
+ const p=G.players[G.view];const prev=PREV[p.i]||{};const now={};
+ const st=(k,e,u,j)=>{const s=j<=u?'u':j<=e?'e':'';now[k]=s;return s};
+ let h=`<div class="sheet"><h3><span><span class="flag" style="background:${p.col}"></span>${esc(p.name)}</span><span style="font-size:13px">🪙 ${gpA(p)} disponibles</span></h3>`;
+ h+=`<div class="sec" style="border:0;margin:0;padding:0"><h4>Or (circuler = gagné · barrer = dépensé)</h4><div class="bxs">`;
+ for(let j=1;j<=GP_MAX;j++){const s=st('gp'+j,p.gpE,p.gpS,j);h+=`<i class="bx ${s} ${j===GP_MAX?'end':''}" data-k="gp${j}">${j===GP_MAX?'☠':j}</i>`}
+ h+=`</div></div><div class="sec"><h4>Ressources</h4>`;
+ RK.forEach(r=>{h+=`<div class="row"><span class="rl">${RES[r][1]} ${RES[r][0].slice(0,4)}.</span><div class="bxs">`;
+  for(let j=1;j<=RMAX;j++){const s=st(r+j,p.res[r].e,p.res[r].u,j);h+=`<i class="bx ${s}" data-k="${r}${j}"></i>`}h+=`</div></div>`});
+ h+=`</div><div class="sec"><h4>Pirates (force)</h4>`;
+ for(let s=1;s<=6;s++){h+=`<div class="row"><span class="rl">${PIR[s]} S${s}</span><div class="bxs">`;
+  for(let j=1;j<=PMAX;j++){const q=st('p'+s+'_'+j,p.pir[s].e,p.pir[s].u,j);h+=`<i class="bx ${q}" data-k="p${s}_${j}">${j===1?s:''}</i>`}h+=`</div></div>`}
+ [['attr','Attributs'],['boat','Navires']].forEach(([k,title])=>{
+  const own=k==='attr'?p.attrs:p.boats;const nx=own.findIndex(x=>!x);
+  h+=`</div><div class="sec"><h4>${title} — à acquérir dans l'ordre</h4><div class="items">`;
+  ACQ[k].forEach((a,i)=>{const cls=own[i]?'own':i===nx?'nxt':'lk';now[k+'i'+i]=own[i]?'o':'';
+   h+=`<div class="item ${cls} ${own[i]&&!prev[k+'i'+i]&&prev.gp1!==undefined?'pop':''}"><span class="rp">${a.rp} PR</span><div class="nm">${a.e} ${a.n}</div><div class="cost">${costTxt(a.cost)}</div></div>`});
+  h+=`</div>`});
+ h+=`</div><div class="sec"><h4>Pistes (cercles rouges)</h4>`;
+ ['attr','boat'].forEach(k=>{const own=k==='attr'?p.attrs:p.boats;
+  h+=`<div style="font-size:12px;margin:4px 0 3px"><b>${TRK_NAME[k]}</b></div><div class="track">`;
+  TRACK[k].forEach((c,i)=>{if(c.lock!==undefined)h+=`<span class="lock ${own[c.lock]?'op':''}">${own[c.lock]?'🔓':'🔒'}${ACQ[k][c.lock].e}</span>`;
+   const f=i<p.t[k];now[k+'c'+i]=f?'f':'';h+=`<span class="cell ${f?'f':''}" data-k="${k}c${i}">${rewardTxt(c)}</span>`});
+  h+=`</div>`});
+ h+=`</div><div class="sec"><h4>Bilan</h4><div class="stats"><span>⚔️ Abordages ${p.bat}/${BAT_END}</span><span>Attaques menées : ${p.att}</span><span>Bonus ⚔️ +${p.atkB}</span><span>Bonus 🛡️ +${p.defB}</span>${p.protBy!==null?'<span>🪝 Protégé</span>':''}${p.bonus.attr?`<span>🏅 Cmd attributs ${p.bonus.attr}</span>`:''}${p.bonus.boat?`<span>🏅 Cmd navires ${p.bonus.boat}</span>`:''}</div></div></div>`;
+ $('#sheet').innerHTML=h;
+ if(prev.gp1!==undefined)$('#sheet').querySelectorAll('[data-k]').forEach(n=>{const k=n.dataset.k;if(prev[k]!==undefined&&prev[k]!==now[k]&&now[k])n.classList.add('pop')});
+ PREV[p.i]=now;
+}
+function refresh(){if(replaying())return;renderChips();renderSheet()}
+
+/* ============ Dés ============ */
+function faceHTML(f){
+ if(!f)return'<div class="fe">?</div>';
+ if(f.t==='gold')return`<div class="pips">${[1,2,3,4,5,6,7,8,9].map(i=>`<i class="${PIPS[f.v].includes(i)?'on':''}"></i>`).join('')}</div><div class="fl" style="margin-top:2px">${f.v} PO</div>`;
+ if(f.t==='res')return`<div class="fe">${RES[f.r][1]}</div><div class="fl">${f.n>1?'×2 ':''}${RES[f.r][0]}</div>`;
+ if(f.t==='joker')return`<div class="fe">🃏</div><div class="fl">Joker</div>`;
+ if(f.t==='track')return`<div class="fe">${f.k==='attr'?'☠️':'⚓'}</div><div class="fl">${f.k==='attr'?'Attributs':'Navires'}<br>2 cercles</div>`;
+ return`<div class="fe">${PIR[f.s]}</div><div class="fl">Force ${f.s}</div>`;
+}
+const faceKey=(c,i)=>c==='b'?'b'+i:c;
+function descFace(f){return f.t==='gold'?`${f.v} PO`:f.t==='res'?`${f.n>1?'2× ':''}${RES[f.r][0]}`:f.t==='joker'?'Joker':f.t==='track'?`2 cercles ${f.k==='attr'?'attributs':'navires'}`:`Pirate de force ${f.s}`}
+function renderTray(sel=[],pick=false){
+ $('#tray').innerHTML=G.dice.map((d,i)=>`<div class="die ${d.c} ${d.f?'':'q'} ${d.aside?'aside':''} ${sel.includes(i)?'sel':''} ${pick&&!d.aside?'pick':''}" data-i="${i}">${faceHTML(d.f)}${sel.includes(i)?`<span class="ord">${sel.indexOf(i)+1}</span>`:''}</div>`).join('');
+}
+$('#tray').addEventListener('click',e=>{const d=e.target.closest('.die');if(d&&G&&G.onDie)G.onDie(+d.dataset.i)});
+async function rollDice(idx){
+ G.dice=DIE_COL.map((c,i)=>{const fk=faceKey(c,i);return{c,fk,f:DIE_FACES[fk][idx[i]],aside:false}});
+ const finals=G.dice.map(d=>d.f);const nodes=[...$('#tray').children];
+ nodes.forEach(n=>n.classList.add('rolling'));
+ const timers=nodes.map((n,i)=>{const d=G.dice[i];return setInterval(()=>{const f=DIE_FACES[d.fk][rnd(6)];n.innerHTML=faceHTML(f);n.classList.remove('q')},(FAST||replaying())?5:75)});
+ for(let i=0;i<nodes.length;i++){
+  await sleep(650+i*170);clearInterval(timers[i]);nodes[i].classList.remove('rolling');nodes[i].innerHTML=faceHTML(finals[i]);nodes[i].classList.add('land');buzz(15);
+ }
+ await sleep(500);
+}
+function selectDice(count,label){
+ return new Promise(res=>{
+  const sel=[];const box=$('#actions');
+  const upd=()=>{renderTray(sel,true);box.innerHTML='';const b=el(`<button class="btn">${label} (${sel.length}/${count})</button>`);b.disabled=sel.length!==count;
+   b.onclick=()=>{G.onDie=null;box.innerHTML='';renderTray(sel,false);res(sel.slice())};box.append(b)};
+  G.onDie=i=>{if(G.dice[i].aside)return;const k=sel.indexOf(i);if(k>=0)sel.splice(k,1);else{if(sel.length>=count)sel.shift();sel.push(i)}upd();buzz(8)};
+  upd();
+ });
+}
+
+/* ============ Effets ============ */
+function trackOpen(p,k){const c=TRACK[k][p.t[k]];if(!c)return false;if(c.lock!==undefined&&!(k==='attr'?p.attrs:p.boats)[c.lock])return false;return true}
+async function grant(p,c){
+ if(c.k==='gp'){const n=addGP(p,c.v);toast(`+${n} 🪙`)}
+ else if(c.k==='res'){addRes(p,c.v,1);toast(`+1 ${RES[c.v][1]}`)}
+ else if(c.k==='joker'){const r=await dec(p.i,()=>chooseRes(p,'🃏 Joker : choisissez une ressource'));addRes(p,r,1);toast(`+1 ${RES[r][1]}`)}
+ else if(c.k==='pir'){addPir(p,c.v);toast(`+1 pirate ${PIR[c.v]} S${c.v}`)}
+ else if(c.k==='atk'){p.atkB++;toast('Bonus d\'attaque +1 ⚔️')}
+ else{p.defB++;toast('Bonus de défense +1 🛡️')}
+ refresh();await sleep(420);
+}
+async function fillTrack(p,k,n){
+ for(let j=0;j<n;j++){
+  const c=TRACK[k][p.t[k]];
+  if(!c){toast('Piste terminée');break}
+  if(!trackOpen(p,k)){const a=ACQ[k][c.lock];toast(`🔒 Il faut d'abord : ${a.e} ${a.n}`);break}
+  p.t[k]++;refresh();await sleep(260);await grant(p,c);
+ }
+}
+async function applyFace(p,f){
+ if(f.t==='gold'){const n=addGP(p,f.v);toast(`+${n} 🪙`)}
+ else if(f.t==='res'){addRes(p,f.r,f.n);toast(`+${f.n} ${RES[f.r][1]}`)}
+ else if(f.t==='joker'){const r=await dec(p.i,()=>chooseRes(p,'🃏 Joker : choisissez une ressource'));addRes(p,r,1);toast(`+1 ${RES[r][1]}`)}
+ else if(f.t==='track'){await fillTrack(p,f.k,2)}
+ else{addPir(p,f.s);toast(`Recrue ${PIR[f.s]} force ${f.s}`)}
+ refresh();await sleep(380);
+}
+
+/* ============ Décisions (lockstep réseau) ============ */
+const WAIT=new Map();
+function replaying(){return !!G&&G.seq<G.replayEnd}
+const mine=pi=>G.me===null||G.me===pi;
+function waitingFor(pi){if(replaying())return;const p=G.players[pi];say(`⏳ En attente de ${nameTag(p)}${G.off.includes(pi)?' <b>(déconnecté)</b>':''}…`);$('#actions').innerHTML=''}
+async function dec(pi,ui,secret){
+ const id=G.seq++;
+ if(!G.net)return ui();
+ if(G.log.has(id))return G.log.get(id);
+ if(mine(pi)){const v=await ui();G.log.set(id,v);if(secret)G.pending.add(id);else netToAll({t:'dec',id,v});saveSess();return v}
+ if(secret)return null;
+ waitingFor(pi);
+ return new Promise(r=>WAIT.set(id,r));
+}
+async function reveal(id,pi,v){
+ if(!G.net)return v;
+ if(mine(pi)){G.pending.delete(id);netToAll({t:'dec',id,v});saveSess();return v}
+ if(G.log.has(id))return G.log.get(id);
+ waitingFor(pi);return new Promise(r=>WAIT.set(id,r));
+}
+function ingest(id,v){
+ if(!G)return;
+ if(!G.log.has(id)||G.pending.has(id)){G.log.set(id,v);G.pending.delete(id);saveSess()}
+ const w=WAIT.get(id);if(w){WAIT.delete(id);w(G.log.get(id))}
+}
+async function pause(pi,label){if(replaying()||!mine(pi))return;await actions([{label,value:1}])}
+
+/* ============ Phase 1 : Butin ============ */
+async function loot(){
+ setPhase(0);const a=G.active,ap=G.players[a],n=G.players.length;
+ G.dice=DIE_COL.map(c=>({c,f:null,aside:false}));
+ await curtain(a,'Phase 1 · Butin : lancez les dés !');
+ say(`${nameTag(ap)}, <b>lancez les dés</b> ! Un dé sera écarté, puis chacun choisira 2 résultats.`);renderTray();
+ const idx=await dec(a,async()=>{await actions([{label:'🎲 Lancer les dés',value:1}]);return DIE_COL.map(()=>rnd(6))});
+ say('Les dés roulent…');await rollDice(idx);
+ say(`${nameTag(ap)}, <b>écartez un dé</b> : personne ne pourra le choisir.`);
+ const [ex]=await dec(a,()=>selectDice(1,'Écarter ce dé'));G.dice[ex].aside=true;renderTray();
+ for(let k=0;k<n;k++){
+  const pi=(a+k)%n,p=G.players[pi];
+  await curtain(pi,'Choisissez 2 résultats parmi les dés restants.');
+  say(`${nameTag(p)}, choisissez <b>2 dés différents</b>. Plusieurs joueurs peuvent prendre le même dé.`);
+  const picks=await dec(pi,()=>selectDice(2,'Valider mon choix'));
+  renderTray(picks,false);
+  for(const i of picks){say(`${nameTag(p)} : ${descFace(G.dice[i].f)}`);await applyFace(p,G.dice[i].f)}
+  say(`${nameTag(p)} a terminé son butin.`);
+  await pause(pi,k<n-1?'Continuer ➜':'Phase de commandement ➜');
+ }
+ G.dice.forEach(d=>d.aside=false);
+}
+
+/* ============ Phase 2 : Commandement ============ */
+function canPay(p,cost){let j=cost.joker||0,left=0;for(const r of RK){const need=cost[r]||0;if(resA(p,r)<need)return false;left+=resA(p,r)-need}return left>=j}
+function pay(p,cost,jok){RK.forEach(r=>{p.res[r].u+=cost[r]||0});jok.forEach(r=>p.res[r].u++)}
+async function checkBonus(p,k){
+ const own=k==='attr'?p.attrs:p.boats;
+ if(own.every(Boolean)&&!p.bonus[k]){
+  const pts=G.bonusTaken[k]===0?6:3;G.bonusTaken[k]++;p.bonus[k]=pts;
+  refresh();toast(`🏅 ${esc(p.name)} : bonus de commandement +${pts} PR`);buzz([40,40,40]);await sleep(1400);
+ }
+}
+async function acqUI(p){
+ const o=[];
+ ['attr','boat'].forEach(k=>{const own=k==='attr'?p.attrs:p.boats;const i=own.findIndex(x=>!x);if(i<0)return;const a=ACQ[k][i];
+  o.push({emoji:a.e,label:`${a.n} · ${a.rp} PR`,sub:`${k==='attr'?'Attribut':'Navire'} · coût ${costTxt(a.cost)}${canPay(p,a.cost)?'':' · ressources insuffisantes'}`,value:[k,i],disabled:!canPay(p,a.cost)})});
+ if(!o.length)return null;
+ const v=await choose('Acquérir',o,{sub:'Une seule acquisition par tour, dans l\'ordre imprimé.',cancel:'Annuler'});
+ if(!v)return null;
+ const [k,i]=v,a=ACQ[k][i];const left={};RK.forEach(r=>left[r]=resA(p,r)-(a.cost[r]||0));const j=[];
+ for(let t=0;t<(a.cost.joker||0);t++){
+  const op=RK.filter(r=>left[r]>0);
+  const r=op.length===1?op[0]:await choose('🃏 Quelle ressource dépenser ?',op.map(r=>({emoji:RES[r][1],label:RES[r][0],sub:`Disponible : ${left[r]}`,value:r})));
+  left[r]--;j.push(r);
+ }
+ return [k,i,j];
+}
+async function cmdUI(p,acq){
+ for(;;){
+  say(`${nameTag(p)} · Commandement — 🪙 ${gpA(p)} PO. Achetez des ressources (3 PO), faites <b>1 acquisition</b> et recrutez des pirates.`);
+  const any=['attr','boat'].some(k2=>{const own=k2==='attr'?p.attrs:p.boats;const i=own.findIndex(x=>!x);return i>=0&&canPay(p,ACQ[k2][i].cost)});
+  const c=await actions([
+   {label:'🛢️ Acheter une ressource (3 🪙)',value:'buy',disabled:gpA(p)<3},
+   {label:acq?'✔ Acquisition faite':'🦜⛵ Acquérir un attribut / un navire',value:'acq',disabled:acq||!any},
+   {label:'🏴‍☠️ Recruter un pirate (🪙)',value:'rec',disabled:gpA(p)<2},
+   {label:'Terminer mon commandement',value:'end',alt:true}]);
+  if(c==='end')return{a:'end'};
+  if(c==='buy'){const r=await choose('Acheter une ressource',RK.map(r=>({emoji:RES[r][1],label:RES[r][0],sub:'3 PO',value:r})),{cancel:'Annuler'});if(r)return{a:'buy',r}}
+  if(c==='acq'){const v=await acqUI(p);if(v)return{a:'acq',k:v[0],i:v[1],j:v[2]}}
+  if(c==='rec'){const s=await choose('Recruter un pirate',[1,2,3,4,5,6].map(s=>({emoji:PIR[s],label:`${PIRN[s]} · force ${s}`,sub:`${PIRCOST[s]} PO`,value:s,disabled:gpA(p)<PIRCOST[s]||p.pir[s].e>=PMAX})),{cancel:'Annuler'});if(s)return{a:'rec',s}}
+ }
+}
+async function command(){
+ setPhase(1);const a=G.active,n=G.players.length;
+ for(let k=0;k<n;k++){
+  const pi=(a+k)%n,p=G.players[pi];await curtain(pi,'Phase 2 · Commandement : achetez, acquérez, recrutez.');
+  let acq=false;
+  for(;;){
+   say(`${nameTag(p)} · Commandement…`);
+   const d=await dec(pi,()=>cmdUI(p,acq));
+   if(d.a==='end')break;
+   if(d.a==='buy'){p.gpS+=3;addRes(p,d.r,1);refresh();toast(`${esc(p.name)} : −3 🪙  +1 ${RES[d.r][1]}`);await sleep(500)}
+   else if(d.a==='rec'){p.gpS+=PIRCOST[d.s];addPir(p,d.s);refresh();toast(`${esc(p.name)} : −${PIRCOST[d.s]} 🪙  recrue ${PIR[d.s]}`);await sleep(500)}
+   else if(d.a==='acq'){
+    const a2=ACQ[d.k][d.i];pay(p,a2.cost,d.j);(d.k==='attr'?p.attrs:p.boats)[d.i]=true;acq=true;
+    refresh();toast(`${a2.e} ${esc(p.name)} : ${a2.n} acquis !`);buzz([30,40,30]);await sleep(700);
+    if(TRACK[d.k].some(x=>x.lock===d.i))toast('🔓 Verrou levé sur la piste');
+    await checkBonus(p,d.k);
+   }
+  }
+ }
+}
+
+/* ============ Phase 3 : Abordage ============ */
+function pickPirates(p,min,max,title,sub,bonus,bl){
+ return new Promise(res=>{
+  const cnt=[0,0,0,0,0,0,0];
+  const m=el(`<div class="modal"><h2>${title}</h2><p>${sub}</p><div class="rows"></div><div class="sum"></div><p style="font-size:12px">Les pirates engagés sont <b>perdus</b> après le combat (barrés sur la feuille).</p><button class="btn ok" style="width:100%">Valider</button></div>`);
+  const rows=m.querySelector('.rows'),sum=m.querySelector('.sum'),ok=m.querySelector('.ok');
+  const upd=()=>{rows.innerHTML='';const tot=cnt.reduce((a,b)=>a+b,0);let str=0;
+   for(let s=1;s<=6;s++){str+=cnt[s]*s;const av=pirA(p,s);const r=el(`<div class="stp"><span class="l">${PIR[s]} Force ${s} <small>(${av} dispo)</small></span><button class="mn">−</button><span class="n">${cnt[s]}</span><button class="pl">+</button></div>`);
+    r.querySelector('.mn').disabled=cnt[s]<=0;r.querySelector('.pl').disabled=cnt[s]>=av||tot>=max;
+    r.querySelector('.mn').onclick=()=>{cnt[s]--;upd()};r.querySelector('.pl').onclick=()=>{cnt[s]++;upd()};rows.append(r)}
+   sum.innerHTML=`${tot}/${max} pirates · Force ${str}${bonus?` ${bl} +${bonus} = <span style="color:#7a1a10">${str+bonus}</span>`:''}`;ok.disabled=tot<min};
+  ok.onclick=()=>{ovHide();const l=[];for(let s=1;s<=6;s++)for(let j=0;j<cnt[s];j++)l.push(s);res(l)};
+  upd();ovShow(m);
+ });
+}
+async function clash(A,D,al,dl,at,dt){
+ if(replaying())return;
+ const win=at>dt?'a':'d';
+ await new Promise(res=>{
+  const m=el(`<div class="modal"><h2>⚔️ Abordage !</h2><div class="clash">
+   <div class="side a"><h3>${nameTag(A)}<br><small>attaque</small></h3><div class="pl"></div><div class="tot">?</div><small class="bn"></small></div>
+   <div class="side d"><h3>${nameTag(D)}<br><small>défend</small></h3><div class="pl"></div><div class="tot">?</div><small class="bn"></small></div></div>
+   <div class="verdict"></div><button class="btn" style="width:100%;display:none">Continuer</button></div>`);
+  ovShow(m);
+  (async()=>{
+   const run=async(sel,list,bonus,tot,lbl)=>{const s=m.querySelector(sel),pl=s.querySelector('.pl');
+    for(const x of list){pl.append(el(`<span>${PIR[x]}</span>`));buzz(12);await sleep(380)}
+    if(!list.length)pl.innerHTML='<span style="font-size:15px">Aucun pirate</span>';
+    s.querySelector('.bn').textContent=`${lbl} +${bonus}`;
+    const base=list.reduce((a,b)=>a+b,0);const t=s.querySelector('.tot');
+    for(let v=0;v<=tot;v++){t.textContent=v;await sleep(v<=base?110:220)}
+   };
+   await sleep(500);await run('.a',al,A.atkB,at,'Bonus navires ⚔️');await sleep(400);await run('.d',dl,D.defB,dt,'Bonus navires 🛡️');await sleep(500);
+   m.querySelector('.side.'+win).classList.add('win');
+   m.querySelector('.verdict').innerHTML=win==='a'?`${nameTag(A)} l'emporte !`:`${nameTag(D)} résiste${at===dt?' (égalité : le défenseur gagne)':''} !`;
+   buzz([60,40,120]);const b=m.querySelector('.btn');b.style.display='block';b.onclick=()=>{ovHide();res()};
+  })();
+ });
+}
+async function boarding(){
+ setPhase(2);const a=G.active,A=G.players[a];
+ await curtain(a,'Phase 3 · Abordage.');
+ say(`${nameTag(A)} · Phase d'abordage`);
+ const targets=G.players.filter(q=>q.i!==a);
+ const ti=await dec(a,async()=>{
+  const ch=await choose('⚓ Phase d\'abordage',[
+   {emoji:'🏴‍☠️',label:'Oui, attaquer un joueur',sub:pirTotal(A)?`${pirTotal(A)} pirates disponibles`:'Aucun pirate disponible',value:'y',disabled:!pirTotal(A)||targets.every(q=>q.protBy!==null)},
+   {emoji:'🕊️',label:'Non, passer mon tour',sub:'Aucun combat ce tour-ci',value:'n'}],{sub:'Voulez-vous aborder un autre capitaine ?'});
+  if(ch!=='y')return -1;
+  const t=await choose('Qui abordez-vous ?',targets.map(q=>({emoji:'🎯',label:q.name,sub:q.protBy!==null?'🪝 Protégé par un grappin':`🪙${gpA(q)} · pirates ${pirTotal(q)} · abordages ${q.bat}/${BAT_END}`,value:q.i,disabled:q.protBy!==null})),{cancel:'Finalement non'});
+  return t===null?-1:t;
+ });
+ if(ti<0)return;
+ const D=G.players[ti];
+ const aid=G.seq;
+ const alMine=await dec(a,()=>pickPirates(A,1,3,'Vos pirates (secret)',`Engagez 1 à 3 pirates contre ${esc(D.name)}. ${G.me===null?"Ne montrez pas l'écran !":"Votre choix reste secret jusqu'au combat."}`,A.atkB,'⚔️'),true);
+ const dl=await dec(ti,async()=>{await curtain(ti,`${esc(A.name)} vous aborde ! Engagez 0 à 3 pirates.`);
+  return pickPirates(D,0,3,'Défendez-vous !',`${esc(A.name)} vous attaque. Engagez 0 à 3 pirates (vous pouvez ne rien engager).`,D.defB,'🛡️')});
+ const al=await reveal(aid,a,alMine);
+ al.forEach(s=>A.pir[s].u++);dl.forEach(s=>D.pir[s].u++);
+ const at=al.reduce((x,y)=>x+y,0)+A.atkB,dt=dl.reduce((x,y)=>x+y,0)+D.defB;
+ A.att++;A.bat++;D.bat++;refresh();
+ await clash(A,D,al,dl,at,dt);
+ const W=at>dt?A:D,L=W===A?D:A;
+ const rw=await dec(W.i,async()=>{await curtain(W.i,`Vous avez remporté l'abordage contre ${esc(L.name)} : choisissez votre butin.`);
+  return choose('🏆 Butin de victoire',[
+  {emoji:'🪙',label:'Piller 5 PO',sub:`${esc(L.name)} perd jusqu'à 5 PO (il en a ${gpA(L)}) — vous en gagnez 5`,value:'gp'},
+  {emoji:'☠️',label:'2 cercles — piste des attributs',value:'attr',disabled:!trackOpen(W,'attr')},
+  {emoji:'⚓',label:'2 cercles — piste des navires',value:'boat',disabled:!trackOpen(W,'boat')}])});
+ if(rw==='gp'){const t=Math.min(5,gpA(L));L.gpS+=t;const g=addGP(W,5);refresh();toast(`${esc(W.name)} +${g} 🪙 · ${esc(L.name)} −${t} 🪙`);await sleep(800)}
+ else await fillTrack(W,rw,2);
+ D.protBy=a;toast(`🪝 ${esc(D.name)} est protégé jusqu'au prochain tour de ${esc(A.name)}`);refresh();await sleep(900);
+}
+
+
+/* ============ Fin de partie ============ */
+function checkEnd(){
+ if(G.ending)return;
+ const why=[];G.players.forEach(p=>{if(p.bat>=BAT_END)why.push(`${p.name} a livré ${BAT_END} abordages`);if(p.bonus.attr&&p.bonus.boat)why.push(`${p.name} a deux bonus de commandement`);if(p.gpE>=GP_MAX)why.push(`${p.name} a entouré son dernier PO`)});
+ if(why.length){G.ending=true;const b=$('#banner');b.style.display='block';b.textContent='🔔 Dernier tour de table : '+why[0]+'.'}
+}
+function cmp(a,b){ // tri par force navale puis pirates les plus forts
+ if(a.str!==b.str)return b.str-a.str;
+ for(let i=0;i<Math.max(a.list.length,b.list.length);i++){const x=a.list[i]||0,y=b.list[i]||0;if(x!==y)return y-x}
+ return 0}
+function rankPts(entries,table,need){ // entries: array of {k,...} ; renvoie pts par index
+ const idx=entries.map((e,i)=>i).filter(i=>need(entries[i])).sort((x,y)=>entries[x].cmp(entries[y]));
+ const pts=entries.map(()=>0);let rk=0;
+ idx.forEach((i,j)=>{if(j>0&&entries[idx[j-1]].cmp(entries[i])===0){/* même rang */}else rk=j;pts[i]=table[rk]||0});
+ return pts}
+async function naval(){
+ lsDel(SESS_KEY);
+ setPhase(2);$('#phases').querySelectorAll('span').forEach(s=>s.className='done');
+ $('#tray').innerHTML='';$('#actions').innerHTML='';
+ const S=G.players.map(p=>{const list=[];for(let s=6;s>=1;s--)for(let j=0;j<pirA(p,s);j++)list.push(s);return{p,list,str:list.reduce((a,b)=>a+b,0),cmp:null}});
+ S.forEach(e=>e.cmp=o=>cmp(e,o));
+ G.naval=S;
+ const wb=rankPts(S,[15,7,5],e=>e.str>0);S.forEach((e,i)=>e.wb=wb[i]);
+ await new Promise(res=>{
+  const mx=Math.max(1,...S.map(e=>e.str));
+  const m=el(`<div class="modal"><div class="zhead">🌊⚔️🌊</div><h2 style="text-align:center">Bataille navale</h2><p style="text-align:center">Tous les pirates non engagés prennent la mer. La plus grande force l'emporte.</p><div class="zs"></div><button class="btn" style="width:100%;margin-top:10px;display:none">Voir le décompte ➜</button></div>`);
+  const zs=m.querySelector('.zs');
+  [...S].sort((a,b)=>cmp(a,b)).forEach(e=>zs.append(el(`<div class="zrow"><span class="nm" style="color:${e.p.col}">${esc(e.p.name)}</span><span class="bar"><i style="background:${e.p.col}" data-w="${e.str/mx*100}"></i></span><span class="pt">${e.str}</span></div>`)));
+  ovShow(m);setTimeout(()=>m.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%'),60);
+  setTimeout(()=>{const b=m.querySelector('.btn');b.style.display='block';b.onclick=()=>{ovHide();res()}},FAST?10:1400);
+ });
+}
+async function scoring(){
+ const P=G.players,n=P.length;
+ const sumRp=(arr,list)=>arr.reduce((t,o,i)=>t+(o?list[i].rp:0),0);
+ const trk=k=>rankPts(P.map(p=>({v:p.t[k],cmp:null})).map((e,i,a)=>{e.cmp=o=>o.v-e.v;return e}),TRK_RANK[k],e=>e.v>0);
+ const tA=trk('attr'),tB=trk('boat');
+ const Z=[
+  {e:'🦜',t:'Attributs',d:'Valeur des attributs acquis.',v:P.map(p=>sumRp(p.attrs,ATTRS))},
+  {e:'☠️',t:'Piste des attributs',d:'1er : 12 · 2e : 7 · 3e : 3 (aux cercles remplis).',v:tA},
+  {e:'⛵',t:'Navires',d:'Valeur des navires acquis.',v:P.map(p=>sumRp(p.boats,BOATS))},
+  {e:'⚓',t:'Piste des navires',d:'1er : 15 · 2e : 7 · 3e : 3 (aux cercles remplis).',v:tB},
+  {e:'🏅',t:'Bonus de commandement',d:'6 PR pour le premier à tout acquérir, 3 PR ensuite.',v:P.map(p=>p.bonus.attr+p.bonus.boat)},
+  {e:'🏴‍☠️',t:'Attaques menées',d:'0 ou 1 attaque : −5 · 2 : 0 · 3 ou plus : +7.',v:P.map(p=>p.att<=1?-5:p.att===2?0:7)},
+  {e:'🌊',t:'Bonus de guerre',d:'Bataille navale : 1er 15 · 2e 7 · 3e 5.',v:G.naval.map(e=>e.wb)}];
+ const tot=P.map(()=>0);
+ $('#chips').innerHTML='';$('#sheet').innerHTML='';
+ say('🧮 Décompte final');
+ for(let z=0;z<Z.length;z++){
+  const Zz=Z[z];Zz.v.forEach((v,i)=>tot[i]+=v);
+  await new Promise(res=>{
+   const mx=Math.max(1,...Zz.v.map(Math.abs));
+   const m=el(`<div class="modal"><div class="zhead">${Zz.e}</div><h2 style="text-align:center">${Zz.t}</h2><p class="hint" style="text-align:center">${Zz.d} (zone ${z+1}/${Z.length})</p><div class="zs"></div><div style="border-top:2px dotted #8a5a2b;margin:10px 0 4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase">Total cumulé</div><div class="tt"></div><button class="btn" style="width:100%;margin-top:10px">${z<Z.length-1?'Zone suivante ➜':'Proclamer le vainqueur 🏆'}</button></div>`);
+   const zs=m.querySelector('.zs'),tt=m.querySelector('.tt');
+   P.forEach((p,i)=>zs.append(el(`<div class="zrow"><span class="nm" style="color:${p.col}">${esc(p.name)}</span><span class="bar"><i style="background:${p.col}" data-w="${Math.abs(Zz.v[i])/mx*100}"></i></span><span class="pt ${Zz.v[i]<0?'neg':''}">${Zz.v[i]>0?'+':''}${Zz.v[i]}</span></div>`)));
+   P.forEach((p,i)=>tt.append(el(`<div class="zrow"><span class="nm" style="color:${p.col}">${esc(p.name)}</span><span class="bar"><i style="background:${p.col};opacity:.6" data-w="${Math.max(0,tot[i])*100/Math.max(1,...tot.map(x=>Math.max(0,x)),30)}"></i></span><span class="pt">${tot[i]}</span></div>`)));
+   m.querySelector('.btn').onclick=()=>{ovHide();res()};
+   ovShow(m);setTimeout(()=>m.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%'),60);buzz(20);
+  });
+ }
+ const order=P.map((p,i)=>({p,pts:tot[i],ne:G.naval[i]})).sort((a,b)=>b.pts-a.pts||cmp(a.ne,b.ne));
+ const top=order.filter(o=>o.pts===order[0].pts&&cmp(o.ne,order[0].ne)===0);
+ let why='';if(order.length>1&&order[0].pts===order[1].pts)why=top.length===1?'<p style="text-align:center">Égalité de points : départagés par la force de leur flotte de pirates.</p>':'<p style="text-align:center">Égalité parfaite : victoire partagée !</p>';
+ await new Promise(res=>{
+  const m=el(`<div class="modal" style="text-align:center"><div class="zhead">🏆</div><h2>Capitaine le plus réputé</h2><div class="winner">${top.map(o=>`<span style="color:${o.p.col}">${esc(o.p.name)}</span>`).join(' & ')}</div><div style="font-size:18px;margin-bottom:6px">${order[0].pts} points de réputation</div>${why}<div class="zs" style="margin-top:8px"></div><button class="btn" style="width:100%;margin-top:12px">⚓ Nouvelle partie</button></div>`);
+  const zs=m.querySelector('.zs');order.forEach((o,i)=>zs.append(el(`<div class="zrow"><span style="width:22px">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</span><span class="nm" style="color:${o.p.col}">${esc(o.p.name)}</span><span class="bar"><i style="background:${o.p.col};width:${Math.max(0,o.pts)*100/Math.max(1,order[0].pts)}%"></i></span><span class="pt">${o.pts}</span></div>`)));
+  m.querySelector('.btn').onclick=()=>{lsDel(SESS_KEY);location.href=location.href.split('#')[0]};
+  ovShow(m);confetti();buzz([100,60,100,60,200]);
+ });
+}
+function confetti(){const E=['🪙','🏴‍☠️','⭐','💎','⚓','🎉'];for(let i=0;i<40;i++){const c=el(`<div class="conf" style="left:${rnd(100)}%;animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*1.5}s">${E[rnd(E.length)]}</div>`);document.body.append(c);setTimeout(()=>c.remove(),7500)}}
+
+/* ============ Boucle de jeu ============ */
+async function play(){
+ const n=G.players.length;wake();netBar();
+ for(;;){
+  const a=G.active;G.players.forEach(p=>{if(p.protBy===a)p.protBy=null});
+  $('#turn').innerHTML=`Tour ${G.turn}<br>${nameTag(G.players[a])}`;
+  refresh();
+  await loot();await command();await boarding();
+  checkEnd();
+  G.active=(a+1)%n;G.turn++;
+  if(G.active===0&&G.ending)break;
+ }
+ await naval();await scoring();
+}
+/* ============ Réseau (PeerJS, hôte = relais) ============ */
+const TAG=(location.search.match(/[?&]tag=(\w+)/)||[])[1]||'';
+const BC_MODE=/[?&]bc/.test(location.search);
+const SESS_KEY='cw-sess'+TAG;
+const NET={kind:BC_MODE?'bc':'peer',code:'',host:false,peer:null,conns:{},hostConn:null,seats:[],token:'',name:'',bc:null,id:'',timer:null,lastDial:0,linked:false,onLobby:null,lobby:[],started:false,error:''};
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+const rid=n=>Array.from({length:n},()=>'abcdefghijklmnopqrstuvwxyz0123456789'[rnd(36)]).join('');
+const genCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[rnd(31)]).join('');
+function saveSess(){
+ if(!G||!G.net)return;
+ lsSet(SESS_KEY,JSON.stringify({code:NET.code,host:NET.host,me:G.me,token:NET.token,names:G.players.map(p=>p.name),log:[...G.log],pend:[...G.pending],seats:NET.host?NET.seats.map(s=>({name:s.name,token:s.token})):null}));
+}
+function logEntries(){return [...G.log].filter(([id])=>!G.pending.has(id))}
+function netBar(){
+ const b=$('#netbar');if(!NET.code||!G||!G.net){b.style.display='none';return}
+ b.style.display='block';
+ const off=G.off.filter(i=>i!==G.me).map(i=>G.players[i].name);
+ b.innerHTML=NET.linked?`<span style="color:#6fdc8c">●</span> Salon <b>${NET.code}</b>${off.length?` · <span style="color:#ff9a8a">⚠ ${off.map(esc).join(', ')} déconnecté(s)</span>`:''}`:`<span style="color:#ff9a8a">●</span> Connexion perdue — reconnexion… (Salon <b>${NET.code}</b>)`;
+}
+/* --- transport bas niveau --- */
+function bcPost(to,m){NET.bc.postMessage({to,from:NET.id,m})}
+function rawSendHost(m){if(NET.kind==='bc')bcPost('host',m);else if(NET.hostConn&&NET.hostConn.open)NET.hostConn.send(m)}
+function rawSendTo(id,m){if(NET.kind==='bc')bcPost(id,m);else{const c=NET.conns[id];if(c&&c.open)c.send(m)}}
+function rawBroadcast(m,except){if(NET.kind==='bc'){bcPost('all',m)}else for(const id in NET.conns){if(id!==except){const c=NET.conns[id];if(c&&c.open)c.send(m)}}}
+function netToAll(m){if(NET.host)rawBroadcast(m);else rawSendHost(m)}
+/* --- protocole --- */
+function lobbyNames(){return NET.seats.map(s=>s.name)}
+function seatOnline(s){return !!s.conn&&(NET.kind==='bc'||(NET.conns[s.conn]&&NET.conns[s.conn].open))}
+function pushPres(){
+ if(!NET.host)return;
+ const off=NET.seats.map((s,i)=>i).filter(i=>i>0&&!seatOnline(NET.seats[i]));
+ if(G)G.off=off;rawBroadcast({t:'pres',off});netBar();
+}
+function onMsg(from,m){
+ if(!m||typeof m!=='object')return;
+ if(NET.host){
+  if(m.t==='hello'){
+   let i=NET.seats.findIndex(s=>s.token===m.token);
+   if(i<0){
+    if(NET.started){rawSendTo(from,{t:'busy'});return}
+    if(NET.seats.length>=6){rawSendTo(from,{t:'full'});return}
+    NET.seats.push({name:String(m.name||'Capitaine').slice(0,14),token:m.token,conn:from});i=NET.seats.length-1;
+   }
+   NET.seats[i].conn=from;
+   if(Array.isArray(m.log))m.log.forEach(([id,v])=>ingest(id,v));
+   rawSendTo(from,{t:'lobby',names:lobbyNames(),you:i});
+   if(NET.started&&G){rawSendTo(from,{t:'start',names:G.players.map(p=>p.name)});rawSendTo(from,{t:'log',entries:logEntries()});pushPres()}
+   else{rawBroadcast({t:'lobby',names:lobbyNames()},null);if(NET.onLobby)NET.onLobby()}
+   saveSess();
+  }else if(m.t==='dec'){ingest(m.id,m.v);rawBroadcast(m,from)}
+ }else{
+  if(m.t==='lobby'){NET.lobby=m.names;if(m.you!==undefined)NET.me=m.you;if(NET.onLobby)NET.onLobby()}
+  else if(m.t==='start'){if(!G){ovHide();NET.onLobby=null;mkGame(m.names,NET.me,true);play()}}
+  else if(m.t==='dec')ingest(m.id,m.v);
+  else if(m.t==='log')m.entries.forEach(([id,v])=>ingest(id,v));
+  else if(m.t==='pres'){if(G){G.off=m.off;netBar()}}
+  else if(m.t==='busy'||m.t==='full'){NET.error=m.t==='busy'?'Cette partie est déjà en cours.':'Le salon est complet.';if(NET.onLobby)NET.onLobby()}
+ }
+}
+function setLink(v){NET.linked=v;netBar()}
+function sendHello(){rawSendHost({t:'hello',name:NET.name,token:NET.token,log:G&&G.net?logEntries():[]})}
+/* --- hôte --- */
+function startHost(code,{retry=0,onReady,onError}={}){
+ NET.host=true;NET.code=code;NET.id='host';
+ if(NET.kind==='bc'){
+  NET.bc=new BroadcastChannel('cw-'+code);
+  NET.bc.onmessage=e=>{const d=e.data;if(d.to==='host')onMsg(d.from,d.m)};
+  setLink(true);onReady&&onReady();return;
+ }
+ if(typeof Peer==='undefined'){onError&&onError('Le module réseau est indisponible (hors ligne ?).');return}
+ let p;try{p=new Peer('cwar-'+code,{debug:0})}catch(e){onError&&onError('Le réseau est bloqué dans cet environnement : utilisez la version hébergée.');return}
+ NET.peer=p;
+ p.on('open',()=>{setLink(true);onReady&&onReady()});
+ p.on('connection',conn=>{
+  conn.on('open',()=>{NET.conns[conn.peer]=conn});
+  conn.on('data',m=>onMsg(conn.peer,m));
+  conn.on('close',()=>{delete NET.conns[conn.peer];NET.seats.forEach(s=>{if(s.conn===conn.peer)s.conn=null});pushPres();if(NET.onLobby)NET.onLobby()});
+  conn.on('error',()=>{});
+ });
+ p.on('disconnected',()=>{setLink(false);try{p.reconnect()}catch(e){}});
+ p.on('error',err=>{
+  if(err.type==='unavailable-id'){
+   try{p.destroy()}catch(e){}
+   if(retry<8)setTimeout(()=>startHost(onError&&onError.fresh?genCode():code,{retry:retry+1,onReady,onError}),onError&&onError.fresh?0:1500);
+   else onError&&onError('Code de salon indisponible, réessayez.');
+  }else if(err.type!=='peer-unavailable'&&err.type!=='network')onError&&onError('Erreur réseau : '+err.type);
+ });
+}
+/* --- client --- */
+function dial(onFail){
+ if(NET.kind==='bc'){
+  if(!NET.bc){NET.id='c'+rid(6);NET.bc=new BroadcastChannel('cw-'+NET.code);
+   NET.bc.onmessage=e=>{const d=e.data;if(d.to===NET.id||d.to==='all')onMsg('host',d.m)}}
+  setLink(true);sendHello();return;
+ }
+ if(typeof Peer==='undefined'){onFail&&onFail('Le module réseau est indisponible (hors ligne ?).');return}
+ if(Date.now()-NET.lastDial<2500)return;NET.lastDial=Date.now();
+ const connect=()=>{
+  const c=NET.peer.connect('cwar-'+NET.code,{reliable:true});
+  NET.hostConn=c;
+  c.on('open',()=>{setLink(true);sendHello()});
+  c.on('data',m=>onMsg('host',m));
+  c.on('close',()=>{if(NET.hostConn===c){setLink(false)}});
+  c.on('error',()=>{});
+ };
+ try{
+  if(!NET.peer||NET.peer.destroyed){NET.peer=new Peer({debug:0});
+   NET.peer.on('open',connect);
+   NET.peer.on('disconnected',()=>{setLink(false)});
+   NET.peer.on('error',err=>{if(err.type==='peer-unavailable'){setLink(false);if(!G&&onFail)onFail('Salon introuvable. Vérifiez le code (l\'hôte doit garder l\'appli ouverte).')}else if(err.type!=='network')onFail&&onFail('Erreur réseau : '+err.type)});
+  }else if(NET.peer.disconnected){NET.peer.reconnect();setTimeout(()=>{if(!NET.hostConn||!NET.hostConn.open)connect()},1200)}
+  else connect();
+ }catch(e){onFail&&onFail('Le réseau est bloqué dans cet environnement : utilisez la version hébergée.')}
+}
+function keepAlive(){
+ clearInterval(NET.timer);
+ NET.timer=setInterval(()=>{
+  if(NET.host){if(NET.peer&&NET.peer.disconnected){try{NET.peer.reconnect()}catch(e){}}return}
+  if(NET.kind==='peer'&&!(NET.hostConn&&NET.hostConn.open))dial();
+ },3000);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  wake();
+  if(NET.host){if(NET.peer&&NET.peer.disconnected){try{NET.peer.reconnect()}catch(e){}}}
+  else if(NET.kind==='peer'&&!(NET.hostConn&&NET.hostConn.open)){NET.lastDial=0;dial()}
+ });
+}
+let WL=null;
+async function wake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')WL=await navigator.wakeLock.request('screen')}catch(e){}}
+
+/* ============ Accueil, salon, reprise ============ */
+function mkGame(names,me,net){
+ Object.keys(PREV).forEach(k=>delete PREV[k]);WAIT.clear();
+ G={players:names.map((nm,i)=>mkPlayer(i,nm)),active:0,turn:1,last:-1,view:me===null?0:me,dice:[],bonusTaken:{attr:0,boat:0},ending:false,onDie:null,seq:0,log:new Map(),pending:new Set(),replayEnd:0,me,net:!!net,off:[]};
+ NET.started=!!net;
+}
+function homeScreen(){
+ const saved=lsGet('cw-name')||'';
+ const m=el(`<div class="modal"><h2>☠ Captains' War</h2><p>Roll &amp; write pirate pour 2 à 6 capitaines.</p>
+  <button class="opt a1"><span class="oe">📱</span><span><b>Sur ce téléphone</b><small>On se passe l'appareil à tour de rôle</small></span></button>
+  <button class="opt a2"><span class="oe">🌐</span><span><b>Créer un salon en ligne</b><small>Vous recevez un code à envoyer aux autres joueurs</small></span></button>
+  <button class="opt a3"><span class="oe">🔑</span><span><b>Rejoindre un salon</b><small>Saisissez le code reçu</small></span></button>
+  <button class="btn alt a4" style="width:100%;margin-top:6px;color:#3b2a14;background:#0001">Résumé des règles</button></div>`);
+ m.querySelector('.a1').onclick=setupLocal;
+ m.querySelector('.a2').onclick=()=>askName(false);
+ m.querySelector('.a3').onclick=()=>askName(true);
+ m.querySelector('.a4').onclick=()=>help(true);
+ ovShow(m);
+}
+function askName(join){
+ const m=el(`<div class="modal"><h2>${join?'Rejoindre un salon':'Créer un salon'}</h2><p>Votre nom de capitaine :</p><input class="nm" id="nmi" maxlength="14" value="${esc(lsGet('cw-name')||'')}" placeholder="Capitaine…">
+  ${join?'<p style="margin-top:12px">Code du salon :</p><input class="nm" id="cdi" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="ABCDE" style="text-transform:uppercase;letter-spacing:.3em;font-size:24px;text-align:center">':''}
+  <p class="hint" id="err" style="color:#a02015;min-height:18px"></p>
+  <button class="btn go" style="width:100%">${join?'Rejoindre':'Créer le salon'}</button>
+  <button class="btn alt bk" style="width:100%;margin-top:8px;color:#3b2a14;background:#0001">Retour</button></div>`);
+ const hc=(location.hash||'').replace('#','').toUpperCase();if(join&&/^[A-Z0-9]{5}$/.test(hc))m.querySelector('#cdi').value=hc;
+ m.querySelector('.bk').onclick=homeScreen;
+ m.querySelector('.go').onclick=()=>{
+  const nm=m.querySelector('#nmi').value.trim()||'Capitaine';lsSet('cw-name',nm);NET.name=nm;
+  NET.token=rid(12);NET.started=false;NET.seats=[];NET.lobby=[];NET.error='';
+  const err=t=>{m.querySelector('#err').textContent=t};
+  if(join){const code=m.querySelector('#cdi').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){err('Le code comporte 5 caractères.');return}
+   NET.host=false;NET.code=code;NET.me=null;NET.bc=null;NET.hostConn=null;NET.peer=null;
+   lobbyScreen();dial(t=>{NET.error=t;if(NET.onLobby)NET.onLobby()});keepAlive();
+  }else{
+   const code=genCode();NET.host=true;NET.seats=[{name:nm,token:NET.token,conn:'host'}];NET.me=0;
+   const onError=t=>{NET.error=t;if(NET.onLobby)NET.onLobby()};onError.fresh=true;
+   lobbyScreen();startHost(code,{onReady:()=>{if(NET.onLobby)NET.onLobby()},onError});keepAlive();
+  }
+ };
+ ovShow(m);
+}
+function lobbyScreen(){
+ const m=el(`<div class="modal curtain"><div class="big">🏴‍☠️</div><h2 style="color:#fff">Salon</h2><div class="cd"></div><div class="pl2"></div><p class="st" style="color:#fff"></p><div class="ac"></div></div>`);
+ NET.onLobby=()=>{
+  const names=NET.host?lobbyNames():NET.lobby;
+  m.querySelector('.cd').innerHTML=NET.host&&!NET.linked&&!NET.error?'<p style="color:#fff">Création du salon…</p>':`<div style="font-size:12px;opacity:.8">CODE DU SALON</div><div style="font-size:46px;font-weight:700;letter-spacing:.25em;color:var(--gold);margin:4px 0">${NET.code}</div>`;
+  m.querySelector('.pl2').innerHTML=names.map((n,i)=>`<div class="setrow" style="justify-content:center"><i style="background:${COLORS[i]}"></i><span style="font-size:18px">${esc(n)}${i===0?' 👑':''}${(NET.host?i===0:i===NET.me)?' (vous)':''}</span></div>`).join('');
+  m.querySelector('.st').textContent=NET.error||(NET.host?(names.length<2?'Envoyez le code aux autres joueurs et attendez qu\'ils rejoignent.':`${names.length} capitaines prêts. Lancez quand tout le monde est là !`):(names.length?'Connecté ! En attente du lancement par l\'hôte…':'Connexion au salon…'));
+  const ac=m.querySelector('.ac');ac.innerHTML='';
+  if(NET.host&&NET.linked){
+   const sh=el(`<button class="btn alt" style="width:100%;margin-bottom:8px">📤 Envoyer le code</button>`);
+   sh.onclick=async()=>{const url=location.href.split('#')[0].split('?')[0]+'#'+NET.code;const txt=`Rejoins ma partie de Captains' War ! Code du salon : ${NET.code}\n${url}`;
+    try{if(navigator.share)await navigator.share({title:"Captains' War",text:txt});else{await navigator.clipboard.writeText(txt);toast('Code copié !')}}catch(e){try{await navigator.clipboard.writeText(txt);toast('Code copié !')}catch(e2){}}};
+   ac.append(sh);
+   const go=el(`<button class="btn" style="width:100%">⚓ Lancer la partie</button>`);go.disabled=names.length<2;
+   go.onclick=()=>{ovHide();const nm=lobbyNames();mkGame(nm,0,true);NET.started=true;rawBroadcast({t:'start',names:nm});saveSess();play()};ac.append(go);
+  }
+  const lv=el(`<button class="btn alt" style="width:100%;margin-top:8px">Quitter</button>`);lv.onclick=()=>{lsDel(SESS_KEY);location.href=location.href.split('#')[0]};ac.append(lv);
+ };
+ ovShow(m);NET.onLobby();
+}
+function resumeScreen(s){
+ const m=el(`<div class="modal curtain"><div class="big">🔌</div><h2 style="color:#fff">Partie en cours</h2><p style="color:#fff">Salon <b>${esc(s.code)}</b> · ${s.names.map(esc).join(', ')}</p><button class="btn ok" style="width:100%">Reprendre la partie</button><button class="btn alt no" style="width:100%;margin-top:8px">Abandonner</button></div>`);
+ m.querySelector('.no').onclick=()=>{lsDel(SESS_KEY);homeScreen()};
+ m.querySelector('.ok').onclick=()=>{
+  ovHide();NET.code=s.code;NET.host=s.host;NET.token=s.token;NET.name=s.names[s.me]||'Capitaine';NET.me=s.me;
+  mkGame(s.names,s.me,true);G.log=new Map(s.log);G.pending=new Set(s.pend||[]);G.replayEnd=Math.max(-1,...s.log.map(e=>e[0]))+1;
+  if(s.host){NET.seats=s.seats.map((x,i)=>({name:x.name,token:x.token,conn:i===0?'host':null}));
+   startHost(s.code,{onReady:()=>{},onError:t=>toast(t)});}
+  else{dial(t=>toast(t))}
+  keepAlive();play();
+ };
+ ovShow(m);
+}
+function setupLocal(){
+ let n=3;
+ const m=el(`<div class="modal"><h2>Sur ce téléphone</h2><p>Combien de capitaines ?</p><div class="cnt"></div><div class="names"></div><button class="btn go" style="width:100%;margin-top:10px">Larguer les amarres ⚓</button><button class="btn alt bk" style="width:100%;margin-top:8px;color:#3b2a14;background:#0001">Retour</button></div>`);
+ const upd=()=>{m.querySelector('.cnt').innerHTML=[2,3,4,5,6].map(k=>`<button class="${k===n?'on':''}" data-n="${k}">${k}</button>`).join('');
+  const old=[...m.querySelectorAll('input')].map(i=>i.value);
+  m.querySelector('.names').innerHTML=Array.from({length:n},(_,i)=>`<div class="setrow"><i style="background:${COLORS[i]}"></i><input class="nm" maxlength="14" value="${esc(old[i]||'Capitaine '+(i+1))}"></div>`).join('')};
+ m.querySelector('.cnt').onclick=e=>{const b=e.target.closest('button');if(b){n=+b.dataset.n;upd()}};
+ m.querySelector('.bk').onclick=homeScreen;
+ m.querySelector('.go').onclick=()=>{const names=[...m.querySelectorAll('input')].map((i,k)=>i.value.trim()||'Capitaine '+(k+1));ovHide();mkGame(names,null,false);play()};
+ upd();ovShow(m);
+}
+
+function help(fromSetup){
+ const m=el(`<div class="modal"><h2>Règles en bref</h2><p><b>Un tour = 3 phases</b>, le joueur actif change à chaque tour.</p>
+ <p><b>1 · Butin</b> — Le joueur actif lance 6 dés (or, 3 dés ressources, dé rouge pistes, dé noir pirates) et en écarte 1. Puis chacun choisit 2 résultats parmi les 5 restants.</p>
+ <p><b>2 · Commandement</b> — Chacun peut acheter des ressources (3 PO), faire 1 acquisition (attribut ou navire, dans l'ordre) et recruter des pirates avec ses PO.</p>
+ <p><b>3 · Abordage</b> — Le joueur actif peut attaquer un capitaine : chacun engage en secret 1–3 pirates (le défenseur 0–3). La plus forte somme gagne (égalité : défenseur). Pirates engagés perdus. Le vainqueur pille 5 PO ou remplit 2 cercles d'une piste. Le vaincu gagne un grappin : protégé jusqu'au prochain tour de l'attaquant.</p>
+ <p><b>Fin</b> — Dès qu'un capitaine a livré 5 abordages, obtenu 2 bonus de commandement ou entouré son dernier PO : on termine le tour de table, puis bataille navale (pirates non engagés) et décompte zone par zone.</p>
+ <p><b>En ligne</b> — L'hôte crée un salon et envoie le code ; chacun joue sur son téléphone. Si l'appli passe en arrière-plan, elle se reconnecte et reprend la partie.</p>
+ <p style="font-size:12px;opacity:.8">Version fan-made reconstruite d'après un résumé des règles : la disposition exacte des pistes et la taille des feuilles peuvent différer de la boîte.</p><button class="btn" style="width:100%">Fermer</button>${G?'<button class="btn alt q" style="width:100%;margin-top:8px;color:#3b2a14;background:#0001">Quitter la partie</button>':''}</div>`);
+ m.querySelector('.btn').onclick=()=>{ovHide();if(fromSetup)homeScreen()};
+ const q=m.querySelector('.q');if(q)q.onclick=()=>{lsDel(SESS_KEY);location.href=location.href.split('#')[0]};ovShow(m);
+}
+$('#helpbtn').onclick=()=>{if(!$('#ov').classList.contains('on'))help(false)};
+(function boot(){let sess=null;try{sess=JSON.parse(lsGet(SESS_KEY))}catch(e){}
+ if(sess&&sess.log&&sess.names&&sess.token)resumeScreen(sess);else{homeScreen();if(/^#[A-Za-z0-9]{5}$/.test(location.hash))askName(true)}})();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+</script>
+</body>
+</html>
